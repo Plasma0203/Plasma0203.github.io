@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>conservative_trader dashboard</title>
+<title>Stox bot dashboard</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   .viz-root {
@@ -26,139 +26,192 @@
   body { margin: 0; }
   .viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh;
     font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
-  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
   header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
   h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
-  h2 { font-size: 14px; font-weight: 600; margin: 0 0 12px; color: var(--text-secondary);
-       text-transform: uppercase; letter-spacing: 0.06em; }
+  h2 { font-size: 13px; font-weight: 600; margin: 0 0 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+  .lede { margin: 6px 0 0; color: var(--text-secondary); }
+  .lede b { color: var(--text-primary); }
   .muted { color: var(--text-secondary); font-size: 13px; }
-  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
-          border: 1px solid var(--border); margin-left: 8px; vertical-align: middle; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0; }
-  .tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); margin-left: 8px; vertical-align: middle; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 20px 0; }
+  .tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; min-width: 0; }
   .tile .label { font-size: 12px; color: var(--text-secondary); }
-  .tile .value { font-size: 26px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile .value { font-size: 26px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tile .sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
-  .status { display: inline-flex; align-items: center; gap: 6px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
-  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  .grid2 { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin-bottom: 12px; }
+  .grid2.even { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 820px) { .grid2, .grid2.even { grid-template-columns: 1fr; } }
   .card { margin-bottom: 12px; }
+  .grid2 > .card { margin-bottom: 0; }
   .chart { position: relative; height: 260px; }
-  .chart.small { height: 160px; }
+  .chart.small { height: 150px; }
   .meter { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; margin-top: 10px; }
-  .meter > span { display: block; height: 100%; border-radius: 4px; background: var(--series-1); }
+  .meter > span { display: block; height: 100%; border-radius: 4px; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-  th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px;
-       border-bottom: 1px solid var(--border); padding: 6px 8px; }
-  td { padding: 7px 8px; border-bottom: 1px solid var(--grid); }
+  th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--border); padding: 6px 8px; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  td:last-child { white-space: normal; }
+  .scroll { overflow-x: auto; }
   td.num, th.num { text-align: right; }
-  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+  tr.pick td { font-weight: 600; }
+  .tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .tag.pick { border-color: var(--series-2); color: var(--text-primary); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-  .alloc-row { display: grid; grid-template-columns: 58px 1fr 52px; align-items: center; gap: 10px; margin: 7px 0; font-size: 13.5px; }
+  .legend i.line { height: 3px; width: 14px; border-radius: 2px; vertical-align: 2px; }
+  .alloc-row { display: grid; grid-template-columns: 56px 1fr 52px; align-items: center; gap: 10px; margin: 7px 0; font-size: 13.5px; }
   .alloc-bar { height: 12px; border-radius: 0 4px 4px 0; }
   .alloc-track { background: var(--grid); border-radius: 0 4px 4px 0; }
+  .split { display: flex; height: 14px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 4px 0 12px; }
+  ul.plain { margin: 0; padding-left: 18px; }
+  ul.plain li { margin: 4px 0; }
+  dl.rules { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 13.5px; }
+  dl.rules dt { color: var(--text-secondary); }
+  dl.rules dd { margin: 0; }
   details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-top: 10px; }
-  .empty { padding: 40px; text-align: center; color: var(--text-secondary); }
+  .empty { padding: 28px; text-align: center; color: var(--text-secondary); }
+  .warn { border-color: var(--critical); }
   footer { margin-top: 24px; font-size: 12px; color: var(--text-secondary); }
 </style>
 </head>
 <body>
 <div class="viz-root"><main id="app"></main></div>
 <script>
-const D = {"summary": {"mode": "PAPER", "updated": "2026-12-19 22:00", "last_run": null, "halted": false, "halt_reason": "", "trades_month": 0, "trade_cap": 8, "return_pct": null, "max_dd": 0.0, "current_dd": null, "kill_dd": -20.0, "sat_targets": {}, "equity": null, "days": 0}, "index": [], "dd": [], "alloc": [], "trades": [], "show_dollars": false};
-const S = D.summary;
+const D = {"summary": {"mode": "PAPER", "updated": "2026-12-20 18:18", "last_run": null, "halted": false, "halt_reason": "", "trades_month": 0, "trade_cap": 8, "return_pct": null, "core_pct": null, "max_dd": 0.0, "current_dd": null, "kill_dd": -35.0, "days": 0, "split": {"Core": 0.0, "Satellite": 0.0, "Cash": 0.0}}, "series": [], "alloc": [], "trades": [], "funds": [{"symbol": "XLE", "momentum": 40.8, "vs_trend": 0.3, "status": "Pick", "held": false}, {"symbol": "XLV", "momentum": 19.8, "vs_trend": 9.6, "status": "Passes, not top", "held": false}, {"symbol": "XLK", "momentum": 18.1, "vs_trend": -2.7, "status": "Below 200-day avg", "held": false}, {"symbol": "EEM", "momentum": 10.6, "vs_trend": -9.0, "status": "Below 200-day avg", "held": false}, {"symbol": "QQQ", "momentum": 10.4, "vs_trend": -1.2, "status": "Below 200-day avg", "held": false}, {"symbol": "SPY", "momentum": 10.0, "vs_trend": -0.6, "status": "Below 200-day avg", "held": false}, {"symbol": "IWM", "momentum": 10.0, "vs_trend": -4.1, "status": "Below 200-day avg", "held": false}, {"symbol": "EFA", "momentum": 8.2, "vs_trend": -4.1, "status": "Below 200-day avg", "held": false}, {"symbol": "XLF", "momentum": 4.9, "vs_trend": 1.4, "status": "Passes, not top", "held": false}, {"symbol": "TLT", "momentum": -4.7, "vs_trend": -1.4, "status": "Below 200-day avg", "held": false}, {"symbol": "GLD", "momentum": -14.5, "vs_trend": -15.1, "status": "Below 200-day avg", "held": false}], "safe": {"symbol": "SHV", "momentum": 3.3}, "today_orders": [], "signals_date": "2026-12-20", "next": {"rerank": "2026-12-21", "core_month": "January"}, "rules": {"core_pct": 50, "sat_pct": 50, "core_assets": "VTI 60%, VXUS 20%, BND 20%", "universe": "SPY, QQQ, IWM, EFA, EEM, XLK, XLE, XLV, XLF, GLD, TLT", "safe": "SHV", "top_n": 1, "stop": 20, "kill": 35, "hold": 5, "cap": 8, "lookback_m": 12, "sma": 200}};
+const S = D.summary, R = D.rules;
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
-const fmtPct = (v, signed=true) => v == null ? '–' : (signed && v > 0 ? '+' : '') + v.toFixed(1) + '%';
+const fmtPct = (v, signed=true) => v == null ? '–' : (signed && v > 0 ? '+' : '') + (+v).toFixed(1) + '%';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtDate = s => { if (!s) return '–'; const d = new Date(s + 'T12:00:00Z'); return d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', timeZone:'UTC'}); };
 const app = document.getElementById('app');
 
-const statusColor = S.halted ? 'var(--critical)' : 'var(--good)';
-const statusText = S.halted ? '■ Halted' : '● Active';
+const pick = D.funds.find(f => f.status === 'Pick');
+const satText = pick ? `the satellite holds <b>${esc(pick.symbol)}</b>, the strongest fund that passed the trend check`
+  : (D.funds.length ? `no satellite fund passes the trend check, so the satellite is parked in <b>${esc(D.safe.symbol)}</b>` : 'the satellite has not been ranked yet');
+let lede = 'The bot has not recorded any runs yet.';
+if (S.return_pct != null && S.days >= 2) {
+  const diff = S.return_pct - S.core_pct;
+  lede = `Since the first run the account is <b>${fmtPct(S.return_pct)}</b> (deposits excluded), against <b>${fmtPct(S.core_pct)}</b> for just holding the core funds — ${diff >= 0 ? 'ahead by' : 'behind by'} <b>${Math.abs(diff).toFixed(1)} pts</b>. Right now ${satText}.`;
+} else if (D.funds.length) {
+  lede = `Right now ${satText}. Performance charts appear after the second trading day.`;
+}
 const capPct = Math.min(100, 100 * S.trades_month / S.trade_cap);
+const ddRoom = S.current_dd == null ? null : S.current_dd - S.kill_dd;
 
 app.innerHTML = `
 <header>
-  <h1>conservative_trader <span class="pill">${esc(S.mode)}</span></h1>
+  <div><h1>Stox trading bot <span class="pill">${esc(S.mode)}</span> <span class="pill">Aggressive · ${R.core_pct}/${R.sat_pct}</span></h1>
+  <p class="lede">${lede}</p></div>
   <div class="muted">Updated ${esc(S.updated)} · last bot run ${esc(S.last_run || '–')}</div>
 </header>
-${S.halted ? `<div class="card" style="border-color:var(--critical);margin-top:16px"><strong>■ Kill switch fired.</strong> ${esc(S.halt_reason)} — satellite is parked in the safe asset. Run <code>python run.py reset-halt</code> after reviewing.</div>` : ''}
+${S.halted ? `<div class="card warn" style="margin-top:16px"><strong>■ Kill switch fired.</strong> ${esc(S.halt_reason)} — the satellite is parked in ${esc(D.safe.symbol)} and trading is paused. Review, then run <code>python run.py reset-halt</code>.</div>` : ''}
+
 <section class="tiles">
   <div class="tile"><div class="label">Return since start</div><div class="value">${fmtPct(S.return_pct)}</div>
-    <div class="sub">${S.days} trading-day snapshots${S.equity != null ? ' · $' + S.equity.toLocaleString() : ''}</div></div>
-  <div class="tile"><div class="label">Drawdown now / worst</div><div class="value">${fmtPct(S.current_dd)}</div>
-    <div class="sub">worst ${fmtPct(S.max_dd)} · kill switch at ${S.kill_dd.toFixed(0)}%</div></div>
+    <div class="sub">deposits excluded · ${S.days} run${S.days === 1 ? '' : 's'}</div></div>
+  <div class="tile"><div class="label">vs. just holding the core</div><div class="value">${S.return_pct == null ? '–' : ((S.return_pct - S.core_pct >= 0 ? '+' : '') + (S.return_pct - S.core_pct).toFixed(1) + ' pts')}</div>
+    <div class="sub">core-only: ${fmtPct(S.core_pct)}</div></div>
+  <div class="tile"><div class="label">Below peak now / worst</div><div class="value">${fmtPct(S.current_dd)}</div>
+    <div class="sub">worst ${fmtPct(S.max_dd)} · kill switch at ${S.kill_dd.toFixed(0)}%${ddRoom != null ? ' (' + ddRoom.toFixed(1) + ' pts of room)' : ''}</div></div>
   <div class="tile"><div class="label">Trades this month</div><div class="value">${S.trades_month} <span class="muted" style="font-size:15px">/ ${S.trade_cap}</span></div>
     <div class="meter"><span style="width:${capPct}%;background:${capPct >= 100 ? 'var(--critical)' : 'var(--series-1)'}"></span></div></div>
-  <div class="tile"><div class="label">Status</div><div class="value status" style="color:${statusColor}">${statusText}</div>
-    <div class="sub">Satellite: ${Object.entries(S.sat_targets).map(([k,v]) => esc(k)+' '+v+'%').join(', ') || '–'}</div></div>
+  <div class="tile"><div class="label">Status</div><div class="value" style="color:${S.halted ? 'var(--critical)' : 'var(--good)'}">${S.halted ? '■ Halted' : '● Active'}</div>
+    <div class="sub">satellite: ${pick ? esc(pick.symbol) : esc(D.safe.symbol) + ' (safe)'}</div></div>
 </section>
 
-${D.index.length < 2 ? '<div class="card empty">Not enough history yet. The chart appears after the bot has run on two trading days.</div>' : `
 <div class="grid2">
   <div class="card">
     <h2>Growth of 100</h2>
-    <div class="chart"><canvas id="growth" aria-label="Account value indexed to 100 at start"></canvas></div>
-    <h2 style="margin-top:18px">Drawdown from peak</h2>
-    <div class="chart small"><canvas id="dd" aria-label="Percent below previous peak"></canvas></div>
-    <details><summary>Show as table</summary>
-      <table><thead><tr><th>Date</th><th class="num">Index</th><th class="num">Drawdown</th></tr></thead>
-      <tbody>${D.index.slice().reverse().map((r,i) => `<tr><td>${r[0]}</td><td class="num">${r[1].toFixed(2)}</td><td class="num">${D.dd[D.dd.length-1-i][1].toFixed(1)}%</td></tr>`).join('')}</tbody></table>
-    </details>
+    <div class="legend"><span><i class="line" style="background:var(--series-1)"></i>Your account (deposits excluded)</span><span><i class="line" style="background:var(--neutral)"></i>Just holding the core funds</span></div>
+    ${D.series.length >= 2 ? '<div class="chart"><canvas id="growth" role="img" aria-label="Account and core-only growth, indexed to 100"></canvas></div>' : '<div class="empty">Appears after the second trading day.</div>'}
+    <h2 style="margin-top:16px">Drawdown from peak</h2>
+    ${D.series.length >= 2 ? '<div class="chart small"><canvas id="dd" role="img" aria-label="Percent below previous peak, with kill-switch line"></canvas></div>' : '<div class="empty">–</div>'}
+    ${D.series.length >= 2 ? `<details><summary>Show as table</summary><table><thead><tr><th>Date</th><th class="num">Account</th><th class="num">Core only</th><th class="num">Below peak</th></tr></thead><tbody>${D.series.slice().reverse().map(r => `<tr><td>${r.date}</td><td class="num">${r.acct.toFixed(2)}</td><td class="num">${r.core.toFixed(2)}</td><td class="num">${r.dd.toFixed(1)}%</td></tr>`).join('')}</tbody></table></details>` : ''}
   </div>
   <div class="card">
     <h2>Allocation now</h2>
-    <div class="legend"><span><i style="background:var(--series-1)"></i>Core</span><span><i style="background:var(--series-2)"></i>Satellite</span><span><i style="background:var(--neutral)"></i>Cash</span></div>
-    <div id="alloc"></div>
+    ${D.alloc.length ? `<div class="split">${['Core','Satellite','Cash'].map(k => S.split[k] > 0 ? `<span title="${k} ${S.split[k]}%" style="flex:${S.split[k]};background:${k==='Core'?'var(--series-1)':k==='Satellite'?'var(--series-2)':'var(--neutral)'}"></span>` : '').join('')}</div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Core ${S.split.Core.toFixed(0)}% (target ${R.core_pct}%)</span><span><i style="background:var(--series-2)"></i>Satellite ${S.split.Satellite.toFixed(0)}% (target ${R.sat_pct}%)</span><span><i style="background:var(--neutral)"></i>Cash ${S.split.Cash.toFixed(0)}%</span></div>
+    <div id="alloc"></div>` : '<div class="empty">No holdings yet.</div>'}
   </div>
-</div>`}
+</div>
+
+<div class="grid2 even">
+  <div class="card">
+    <h2>Satellite ranking${D.signals_date ? ' · ' + esc(D.signals_date) : ''}</h2>
+    ${D.funds.length ? `<p class="muted" style="margin:0 0 8px">Each week the bot holds the fund with the highest 12-month momentum (skipping the last month) that is also above its ${R.sma}-day average and beating ${esc(D.safe.symbol)} (${fmtPct(D.safe.momentum)}). If none qualify, it holds ${esc(D.safe.symbol)}.</p>
+    <div class="scroll"><table><thead><tr><th>Fund</th><th class="num">12-mo momentum</th><th class="num">vs ${R.sma}-day avg</th><th>Status</th></tr></thead><tbody>
+    ${D.funds.map(f => `<tr class="${f.status === 'Pick' ? 'pick' : ''}"><td>${esc(f.symbol)}${f.held ? ' ●' : ''}</td><td class="num">${fmtPct(f.momentum)}</td><td class="num">${fmtPct(f.vs_trend)}</td><td><span class="tag ${f.status === 'Pick' ? 'pick' : ''}">${esc(f.status)}</span></td></tr>`).join('')}
+    </tbody></table></div><p class="muted" style="margin:8px 0 0">● currently held</p>` : '<div class="empty">Appears after the bot\'s first run.</div>'}
+  </div>
+  <div class="card">
+    <h2>What happens next</h2>
+    <ul class="plain">
+      <li><b>Every weekday</b>, shortly before the close: safety checks (${R.stop}% trailing stop on the satellite, ${R.kill}% kill switch).</li>
+      <li><b>Next satellite re-rank:</b> first trading day of the week of ${fmtDate(D.next.rerank)}.</li>
+      <li><b>Next core check:</b> first trading day of ${esc(D.next.core_month)} — rebalanced only if a fund drifted more than 5 pts.</li>
+      <li><b>New deposits</b> are invested into the core on the next run.</li>
+    </ul>
+    ${D.today_orders.length ? `<h2 style="margin-top:14px">Orders on the last run</h2><ul class="plain">${D.today_orders.map(o => `<li>${o.side} ${esc(o.symbol)} <span class="muted">(${esc(o.reason.replace(/_/g,' '))})</span></li>`).join('')}</ul>` : ''}
+    <h2 style="margin-top:14px">Rules</h2>
+    <dl class="rules">
+      <dt>Core ${R.core_pct}%</dt><dd>${esc(R.core_assets)}</dd>
+      <dt>Satellite ${R.sat_pct}%</dt><dd>top ${R.top_n} of ${esc(R.universe)}; safe asset ${esc(R.safe)}</dd>
+      <dt>Limits</dt><dd>hold ≥ ${R.hold} days · ≤ ${R.cap} trades/month · no margin, no options</dd>
+    </dl>
+  </div>
+</div>
 
 <div class="card">
   <h2>Last 20 trades</h2>
-  ${D.trades.length ? `<table><thead><tr><th>Date</th><th>Side</th><th>Symbol</th><th class="num">% of account</th>${D.show_dollars ? '<th class="num">USD</th>' : ''}<th>Why</th></tr></thead><tbody>
-  ${D.trades.map(t => `<tr><td>${t.date}</td><td>${t.side}</td><td><strong>${esc(t.symbol)}</strong></td><td class="num">${t.pct == null ? '–' : t.pct.toFixed(1) + '%'}</td>${D.show_dollars ? `<td class="num">$${t.usd.toFixed(2)}</td>` : ''}<td>${esc(t.reason)}${t.ok ? '' : ' <span style="color:var(--critical)">▲ order error</span>'}</td></tr>`).join('')}
-  </tbody></table>` : '<div class="empty">No trades yet.</div>'}
+  ${D.trades.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Side</th><th>Fund</th><th class="num">% of account</th><th>Why</th></tr></thead><tbody>
+  ${D.trades.map(t => `<tr><td>${t.date}</td><td>${t.side}</td><td><strong>${esc(t.symbol)}</strong></td><td class="num">${t.pct == null ? '–' : t.pct.toFixed(1) + '%'}</td><td>${esc(t.reason)}${t.ok ? '' : ' <span style="color:var(--critical)">▲ order error</span>'}</td></tr>`).join('')}
+  </tbody></table></div>` : '<div class="empty">No trades yet.</div>'}
 </div>
-<footer>Percentages only by default: this page is public even if the repository is private. Not financial advice.</footer>`;
+<footer>Percentages only: this page is public. Returns exclude deposits. Not financial advice; past results don't predict future returns.</footer>`;
 
-// allocation bars (horizontal, sorted, colored by sleeve)
 const alloc = document.getElementById('alloc');
 if (alloc) {
   const max = Math.max(...D.alloc.map(a => a.pct), 1);
   const col = s => s === 'Core' ? 'var(--series-1)' : s === 'Satellite' ? 'var(--series-2)' : 'var(--neutral)';
-  alloc.innerHTML = D.alloc.map(a => `<div class="alloc-row" title="${esc(a.symbol)}: ${a.pct}% (${a.sleeve})${a.usd != null ? ' · $' + a.usd : ''}">
+  alloc.innerHTML = D.alloc.map(a => `<div class="alloc-row" title="${esc(a.symbol)}: ${a.pct}% (${a.sleeve})">
     <span><strong>${esc(a.symbol)}</strong></span>
     <div class="alloc-track"><div class="alloc-bar" style="width:${100*a.pct/max}%;background:${col(a.sleeve)}"></div></div>
-    <span class="num" style="text-align:right">${a.pct.toFixed(1)}%</span></div>`).join('');
+    <span style="text-align:right;font-variant-numeric:tabular-nums">${a.pct.toFixed(1)}%</span></div>`).join('');
 }
 
-if (window.Chart && D.index.length >= 2) {
+if (window.Chart && D.series.length >= 2) {
   Chart.defaults.font.family = getComputedStyle(document.querySelector('.viz-root')).fontFamily;
   Chart.defaults.color = css('--text-secondary');
-  const common = (yFmt) => ({
+  const base = (yFmt) => ({
     responsive: true, maintainAspectRatio: false, animation: false,
     interaction: { mode: 'index', intersect: false },
     plugins: { legend: { display: false },
       tooltip: { backgroundColor: css('--surface-1'), titleColor: css('--text-primary'), bodyColor: css('--text-primary'),
-                 borderColor: css('--border'), borderWidth: 1, padding: 10, displayColors: false,
-                 callbacks: { label: c => yFmt(c.parsed.y) } } },
+                 borderColor: css('--border'), borderWidth: 1, padding: 10, boxPadding: 4,
+                 callbacks: { label: c => ' ' + c.dataset.label + ': ' + yFmt(c.parsed.y) } } },
     scales: {
       x: { grid: { display: false }, border: { color: css('--border') }, ticks: { maxTicksLimit: 6, maxRotation: 0 } },
       y: { grid: { color: css('--grid') }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: yFmt } }
     }
   });
-  const labels = D.index.map(r => r[0]);
+  const labels = D.series.map(r => r.date);
   new Chart(document.getElementById('growth'), {
     type: 'line',
-    data: { labels, datasets: [{ data: D.index.map(r => r[1]), borderColor: css('--series-1'), borderWidth: 2,
-             pointRadius: 0, pointHoverRadius: 4, tension: 0 }] },
-    options: common(v => v.toFixed(1))
+    data: { labels, datasets: [
+      { label: 'Account', data: D.series.map(r => r.acct), borderColor: css('--series-1'), borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 },
+      { label: 'Core only', data: D.series.map(r => r.core), borderColor: css('--neutral'), borderWidth: 2, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 4 } ] },
+    options: base(v => (+v).toFixed(1))
   });
+  const ddOpts = base(v => (+v).toFixed(0) + '%');
+  ddOpts.scales.y.max = 0;
+  ddOpts.scales.y.suggestedMin = Math.min(S.kill_dd * 0.5, S.max_dd * 1.2);
   new Chart(document.getElementById('dd'), {
     type: 'line',
-    data: { labels, datasets: [{ data: D.dd.map(r => r[1]), borderColor: css('--series-2'), borderWidth: 2,
-             backgroundColor: css('--series-2') + '33', fill: 'origin', pointRadius: 0, pointHoverRadius: 4, tension: 0 }] },
-    options: (() => { const o = common(v => v.toFixed(1) + '%'); o.scales.y.max = 0; return o; })()
+    data: { labels, datasets: [
+      { label: 'Below peak', data: D.series.map(r => r.dd), borderColor: css('--series-2'), borderWidth: 2, backgroundColor: css('--series-2') + '33', fill: 'origin', pointRadius: 0, pointHoverRadius: 4 } ] },
+    options: ddOpts
   });
 }
 </script>
